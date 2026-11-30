@@ -187,8 +187,7 @@ dynar -n demo-shop --split-panes
 ```
 
 Pick several workloads with Space and press Enter. DynaR opens one Windows
-Terminal pane per selected service with the same alternating vertical/horizontal
-split arrangement as tailg. Each pane preserves the configured Dynatrace source,
+Terminal pane per selected service in a single tab. DynaR uses the terminal dimensions at launch to place panes side by side on wide screens, stack them in narrow windows, or form balanced rows for larger selections. Each pane preserves the configured Dynatrace source,
 cluster, lookback and search settings, with its own tailg log viewer.
 
 Like tailg's separate-process panes, **each DynaR pane queries Dynatrace
@@ -355,7 +354,7 @@ Discovery uses accessible Grail log attributes over the last 24 hours (or the se
 
 ## Per-window exclusions (E)
 
-Drag across text within one visible log row, then press **E** (either case after a selection). The selected literal is excluded immediately and the management modal opens. With no selection, **Shift+E** or **Alt+E** opens the modal without adding anything, leaving lowercase e available for the search field. Type or paste a pattern and press Enter to add it. Up/Down selects an existing pattern; Delete removes it; Esc closes the modal. The header's **E [n]** pill shows the number of active exclusions. Native terminal copy/selection is available via Shift-drag where supported by your terminal.
+Drag across text within one visible log row, then press **E** (either case after a selection). The selected literal is excluded immediately and the management modal opens. With no selection, **Alt+E** opens the modal. Both uppercase and lowercase letters are available in the live filter. Use **Alt+S** to assess the selected log. Type or paste a pattern and press Enter to add it. Up/Down selects an existing pattern; Delete removes it; Esc closes the modal. The header's **E [n]** pill shows the number of active exclusions. Native terminal copy/selection is available via Shift-drag where supported by your terminal.
 
 Exclusions are case-sensitive literal substring matches, not regular expressions. They affect the main timeline including live and F12 historical results, independently of shared search filters and clean/raw mode. Removing an exclusion restores matching retained rows. Raw recording, ingestion, trace diagnostics and analytics are unchanged. Rules are saved locally in the DynaR configuration directory, separately by Dynatrace source, cluster, namespace and exact workload/pod selection (or the combined all-workloads view). Reopening that scope restores its exclusions; rules are not globally synchronized. Two simultaneous windows targeting the same scope have independent in-memory rules and the last save wins for that scope. Avoid storing secrets as patterns.
 
