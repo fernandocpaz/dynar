@@ -34,8 +34,8 @@ github.com/davecgh/go-spew v1.1.1 h1:vj9j/u1bqnvCEfJOwUhtlOARqs3+rkHYY13jYWTU97c
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f h1:Y/CXytFA4m6baUTXGLOoWe4PQhGxaX0KpnayAqC48p4=
 github.com/erikgeiser/coninput v0.0.0-20211004153227-1c3628e74d0f/go.mod h1:vw97MGsxSvLiUE2X8qFplwetxpGLQrlU1Q9AUEIzCaM=
-github.com/fernandocpaz/tailg v0.1.68-0.20261130155533-6b1aa01dd8b2 h1:dR99kQTbeyR6Yz2ALy6Z+9CY+iSjOvsi84OxJhmU1Xw=
-github.com/fernandocpaz/tailg v0.1.68-0.20261130155533-6b1aa01dd8b2/go.mod h1:lOQCLJGfMHZzCAg7ydPiTP1PEcSIoW7u8x3QOAopK0k=
+github.com/fernandocpaz/tailg v0.1.69-0.20261130214823-79a7579b02d8 h1:ig0egK3/+viozA5Ri5NmbhJpFSRpuyYYclErgjZRkF8=
+github.com/fernandocpaz/tailg v0.1.69-0.20261130214823-79a7579b02d8/go.mod h1:lOQCLJGfMHZzCAg7ydPiTP1PEcSIoW7u8x3QOAopK0k=
 github.com/godbus/dbus/v5 v5.2.2 h1:TUR3TgtSVDmjiXOgAAyaZbYmIeP3DPkld3jgKGV8mXQ=
 github.com/godbus/dbus/v5 v5.2.2/go.mod h1:3AAv2+hPq5rdnr5txxxRwiGjPXamgoIHgz9FPBfOp3c=
 github.com/lrstanley/bubblezone v0.0.0-20240914071701-b48c55a5e78e h1:OLwZ8xVaeVrru0xyeuOX+fne0gQTFEGlzfNjipCbxlU=
