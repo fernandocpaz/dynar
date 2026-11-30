@@ -187,8 +187,7 @@ dynar -n demo-shop --split-panes
 ```
 
 Pick several workloads with Space and press Enter. DynaR opens one Windows
-Terminal pane per selected service with the same alternating vertical/horizontal
-split arrangement as tailg. Each pane preserves the configured Dynatrace source,
+Terminal pane per selected service in a single tab. DynaR uses the terminal dimensions at launch to place panes side by side on wide screens, stack them in narrow windows, or form balanced rows for larger selections. Each pane preserves the configured Dynatrace source,
 cluster, lookback and search settings, with its own tailg log viewer.
 
 Like tailg's separate-process panes, **each DynaR pane queries Dynatrace
