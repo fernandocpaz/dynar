@@ -30,7 +30,7 @@ func TestQuerySpansUsesActualTimingAndPermissions(t *testing.T){
   gotQuery,_=p["query"].(string);gotStart,_=p["defaultTimeframeStart"].(string);gotEnd,_=p["defaultTimeframeEnd"].(string)
   rows:=[]map[string]any{
    {"trace.id":exampleTrace,"span.id":"1111111111111111","span.name":"POST /encounter","start_time":start.Format(time.RFC3339Nano),"end_time":anchor.Format(time.RFC3339Nano),"service.name":"encounter"},
-   {"trace.id":exampleTrace,"span.id":"2222222222222222","span.parent_id":"1111111111111111","span.name":"SQL","span.status_code":"error","start_time":start.Add(10*time.Millisecond).Format(time.RFC3339Nano),"end_time":start.Add(50*time.Millisecond).Format(time.RFC3339Nano),"db.system":"mssql"},
+   {"trace.id":exampleTrace,"span.id":"2222222222222222","span.parent_id":"1111111111111111","span.name":"SQL","span.status_code":"error","start_time":start.Add(10*time.Millisecond).Format(time.RFC3339Nano),"end_time":start.Add(50*time.Millisecond).Format(time.RFC3339Nano),"db.system":"mssql","db.query.text":"SELECT 1"},
   }
   _=json.NewEncoder(w).Encode(map[string]any{"state":"SUCCEEDED","result":map[string]any{"records":rows}})
  }))
@@ -40,6 +40,7 @@ func TestQuerySpansUsesActualTimingAndPermissions(t *testing.T){
  result,err:=c.QuerySpans(context.Background(),exampleTrace,anchor)
  if err!=nil{t.Fatal(err)}
  if len(result.Spans)!=2||result.Spans[1].ParentID!=result.Spans[0].ID||result.Spans[1].End.Sub(result.Spans[1].Start)!=40*time.Millisecond{t.Fatalf("span timing or hierarchy lost: %+v",result)}
+ if result.Spans[1].SQLStatement!="SELECT 1"||!strings.Contains(gotQuery,"db.query.text")||!strings.Contains(gotQuery,"db.statement"){t.Fatal("missing SQL statement")}
  if !strings.Contains(gotQuery,exampleTrace)||gotStart!=anchor.Add(-30*time.Minute).Format(time.RFC3339Nano)||gotEnd!=anchor.Add(30*time.Minute).Format(time.RFC3339Nano){t.Fatal("query is not anchored on log time")}
 }
 func TestSpansRejectMalformedAndUnrelatedRows(t *testing.T){
