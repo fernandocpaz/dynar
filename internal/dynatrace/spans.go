@@ -30,7 +30,7 @@ func SpansDQL(id string)(string,error){
  // UID comparison uses the native Grail UID type. No namespace/cluster
  // restriction: a distributed trace may include several environments.
  return "fetch spans\n| filter trace.id == toUid("+strconv.Quote(strings.ToLower(id))+")"+
-  "\n| fields trace.id, span.id, span.parent_id, span.name, span.kind, span.status_code, span.status_message, start_time, end_time, duration, service.name, k8s.workload.name, endpoint.name, http.request.method, http.response.status_code, url.path, http.route, db.system, db.system.name, db.query.text, db.statement, messaging.system"+
+  "\n| fields trace.id, span.id, span.parent_id, span.name, span.kind, span.status_code, span.status_message, start_time, end_time, duration, service.name, k8s.cluster.name, k8s.namespace.name, k8s.workload.name, endpoint.name, http.request.method, http.response.status_code, url.path, http.route, db.system, db.system.name, db.query.text, db.statement, messaging.system"+
   "\n| sort start_time asc\n| limit "+strconv.Itoa(spanLimit),nil
 }
 func spanText(row map[string]any,keys ...string)string{
@@ -70,6 +70,7 @@ func parseSpans(records []map[string]any,traceID string)([]logui.Span,int){
    StatusMessage:spanText(row,"span.status_message"),Start:start,End:end,
    HTTPStatus:spanText(row,"http.response.status_code"),Method:spanText(row,"http.request.method"),
    Path:spanText(row,"http.route","url.path"),DBSystem:spanText(row,"db.system.name","db.system"),
+   ServiceName:spanText(row,"service.name"),ClusterName:spanText(row,"k8s.cluster.name"),NamespaceName:spanText(row,"k8s.namespace.name"),
    SQLStatement:spanText(row,"db.query.text","db.statement"),
    MessagingSystem:spanText(row,"messaging.system"),
   })
@@ -86,5 +87,5 @@ func(c *Client)QuerySpans(ctx context.Context,id string,at time.Time)(logui.Span
  warnings:=append([]string(nil),result.Warnings...)
  if result.AtLimit{warnings=append(warnings,"span result limit reached; trace may be incomplete")}
  if invalid>0{warnings=append(warnings,fmt.Sprintf("%d invalid span rows omitted",invalid))}
- return logui.SpanResult{Spans:spans,Warning:strings.Join(warnings,"; ")},nil
+ return logui.SpanResult{Spans:spans,Warning:strings.Join(warnings,"; "),SQLHistory:c.QuerySQLHistory},nil
 }

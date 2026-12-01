@@ -307,7 +307,8 @@ queries. OAuth uses a separate lazily requested spans token, so existing
 log-only credentials continue working. If access is denied or no spans are
 retained, DynaR stays on the correlated logs. The current span query is
 bounded to 5,000 records per trace; absence of results does not prove no
-spans exist outside the queried time window. In the waterfall, select a database span and press Enter to read its captured SQL statement. Use ↑/↓ or Page Up/Page Down to scroll. SQL availability and masking depend on the telemetry captured for that span.
+spans exist outside the queried time window. In the waterfall, select a database span and press Enter to read its captured SQL statement. Use ↑/↓ or Page Up/Page Down to scroll. Press **C** to copy the full captured statement to the clipboard. SQL availability and masking depend on the telemetry captured for that span.
+Press **H** in SQL span details to compare the selected call with the previous 24 hours of matching client spans in the same service, cluster, and namespace. The comparison uses captured SQL text, which may be partial, and reports observed call count, errors, median, p95, and maximum duration.
 
 ## Compact trace markers and clean log display
 
