@@ -1,0 +1,15 @@
+name: Validate query history dependency
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go get github.com/fernandocpaz/tailg@8237bc555965d036db91f644a254da624b875722
+      - run: git diff -- go.mod go.sum
+      - run: go test ./...
