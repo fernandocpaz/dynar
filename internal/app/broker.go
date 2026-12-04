@@ -94,7 +94,7 @@ func recordSource(e logs.Event)logui.Source{
 func asLogUI(e logs.Event)logui.Event{
  s:=recordSource(e)
  return logui.Event{
-  Workload:s.Workload,Pod:s.Pod,Container:s.Container,
+  Workload:s.Workload,Namespace:e.Namespace,Cluster:e.Cluster,Pod:s.Pod,Container:s.Container,
   Message:e.Message,Level:e.Level,TraceID:e.TraceID,SpanID:e.SpanID,
   RequestID:e.RequestID,Timestamp:e.Timestamp,
   HTTPMethod:e.HTTPMethod,HTTPPath:e.HTTPPath,HTTPStatusCode:e.HTTPStatusCode,

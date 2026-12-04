@@ -14,6 +14,7 @@ import (
 type Event struct {
  Timestamp time.Time `json:"timestamp"`
  Source string `json:"source"`
+ Cluster string `json:"-"`
  Namespace string `json:"namespace,omitempty"`
  Service string `json:"service"`
  Pod string `json:"pod,omitempty"`
@@ -50,6 +51,7 @@ func FromRecord(rec map[string]any, source string)(Event,error){
  if err!=nil{return Event{},fmt.Errorf("unexpected Dynatrace timestamp %q: %w",raw,err)}
  e:=Event{
   Timestamp:at, Source:source,
+  Cluster:stringField(rec,"k8s.cluster.name"),
   Namespace:stringField(rec,"k8s.namespace.name"),
   Service:stringField(rec,"k8s.workload.name","k8s.deployment.name","k8s.statefulset.name","k8s.daemonset.name","k8s.job.name","k8s.cronjob.name","k8s.container.name","dt.process.name"),
   Pod:stringField(rec,"k8s.pod.name"),
