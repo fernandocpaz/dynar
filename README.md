@@ -28,8 +28,9 @@ To open the interactive workload monitor for a specific environment:
 dynar -n demo-shop --cluster example-production --monitor
 ```
 
-Running `dynar` without arguments opens monitor mode using the application's
-built-in namespace and cluster defaults. For portability, specify your own
+Running `dynar` without arguments uses the namespace, cluster, and monitor mode saved during setup.
+The initial suggestions are the fictional values `demo-shop` and
+`example-production`. Use `dynar config edit` to set your own defaults. For portability, specify your own
 namespace with `-n` and, if needed, your cluster with `--cluster`. Omit
 `--cluster` to query all accessible clusters for the selected namespace.
 Configure your Dynatrace source and credentials first; these command-line

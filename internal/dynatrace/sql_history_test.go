@@ -26,7 +26,7 @@ func TestQuerySQLHistory(t *testing.T) {
 			t.Errorf("wrong history window: %v", request)
 		}
 		query, _ := request["query"].(string)
-		for _, expected := range []string{`service.name == "encounter"`, `k8s.cluster.name == "cluster"`, `k8s.namespace.name == "ns"`, `sql_text == "SELECT \"value\""`} {
+		for _, expected := range []string{`service.name == "order"`, `k8s.cluster.name == "cluster"`, `k8s.namespace.name == "ns"`, `sql_text == "SELECT \"value\""`} {
 			if !strings.Contains(query, expected) {
 				t.Errorf("missing scoped condition %q", expected)
 			}
@@ -40,7 +40,7 @@ func TestQuerySQLHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	summary, err := client.QuerySQLHistory(context.Background(), logui.Span{
-		Start: start, ServiceName: "encounter", ClusterName: "cluster", NamespaceName: "ns", SQLStatement: `SELECT "value"`,
+		Start: start, ServiceName: "order", ClusterName: "cluster", NamespaceName: "ns", SQLStatement: `SELECT "value"`,
 	})
 	if err != nil {
 		t.Fatal(err)

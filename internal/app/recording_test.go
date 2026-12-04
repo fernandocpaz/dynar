@@ -11,12 +11,12 @@ import (
 func TestRecordingExcludesPreKeypressHistory(t *testing.T){
  dir:=t.TempDir()
  from:=time.Date(2026,11,23,21,0,0,0,time.UTC)
- rec,err:=NewRecorder(dir,"apollo","prod","encounter",from)
+ rec,err:=NewRecorder(dir,"demo-shop","prod","order",from)
  if err!=nil{t.Fatal(err)}
  err=rec.Write([]logui.Event{
-  {Timestamp:from.Add(-time.Second),Workload:"encounter",Message:"history"},
-  {Timestamp:from,Workload:"encounter",Message:"first live log",TraceID:"abc"},
-  {Timestamp:from.Add(time.Second),Workload:"encounter",Message:"second live log"},
+  {Timestamp:from.Add(-time.Second),Workload:"order",Message:"history"},
+  {Timestamp:from,Workload:"order",Message:"first live log",TraceID:"abc"},
+  {Timestamp:from.Add(time.Second),Workload:"order",Message:"second live log"},
  })
  if err!=nil{t.Fatal(err)}
  if err=rec.Close();err!=nil{t.Fatal(err)}

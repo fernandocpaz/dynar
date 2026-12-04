@@ -13,11 +13,11 @@ import (
 )
 func TestMonitorRetainsErrorsWhenMetricsDenied(t *testing.T){
  now:=time.Now().UTC()
- b:=NewBroker(Collector{},"qa","apollo","",time.Minute,time.Second,100)
+ b:=NewBroker(Collector{},"qa","demo-shop","",time.Minute,time.Second,100)
  b.mu.Lock()
  b.lastEnd=now
- b.store.Add([]logs.Event{{Identity:"1",Timestamp:now.Add(-2*time.Second),Service:"encounter",Level:"ERROR"},
-  {Identity:"2",Timestamp:now.Add(-time.Second),Service:"encounter",Level:"WARN"}})
+ b.store.Add([]logs.Event{{Identity:"1",Timestamp:now.Add(-2*time.Second),Service:"order",Level:"ERROR"},
+  {Identity:"2",Timestamp:now.Add(-time.Second),Service:"order",Level:"WARN"}})
  b.mu.Unlock()
  mock:=httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){w.WriteHeader(http.StatusForbidden)}))
  defer mock.Close()
@@ -35,13 +35,13 @@ func TestMonitorRetainsErrorsWhenMetricsDenied(t *testing.T){
 }
 func TestMonitorBufferSaturationIsNeverHealthy(t *testing.T){
  now:=time.Now().UTC()
- b:=NewBroker(Collector{},"qa","apollo","",time.Minute,time.Second,2)
+ b:=NewBroker(Collector{},"qa","demo-shop","",time.Minute,time.Second,2)
  b.mu.Lock()
  b.lastEnd=now
- b.store.Add([]logs.Event{{Identity:"1",Timestamp:now.Add(-3*time.Second),Service:"patient",Level:"INFO"},
-  {Identity:"2",Timestamp:now.Add(-2*time.Second),Service:"patient",Level:"INFO"},
-  {Identity:"3",Timestamp:now.Add(-time.Second),Service:"patient",Level:"INFO"}})
+ b.store.Add([]logs.Event{{Identity:"1",Timestamp:now.Add(-3*time.Second),Service:"product",Level:"INFO"},
+  {Identity:"2",Timestamp:now.Add(-2*time.Second),Service:"product",Level:"INFO"},
+  {Identity:"3",Timestamp:now.Add(-time.Second),Service:"product",Level:"INFO"}})
  b.mu.Unlock()
  count,complete,_:=b.recentLogHealth(now)
- if complete||count["patient"].lines!=2{t.Fatalf("truncated recent buffer must not imply health: %v %+v",complete,count)}
+ if complete||count["product"].lines!=2{t.Fatalf("truncated recent buffer must not imply health: %v %+v",complete,count)}
 }

@@ -5,10 +5,10 @@ import (
     "testing"
 )
 func TestPrettySerilog(t *testing.T) {
-    e:=Event{Message:"{\"@t\":\"2026-11-23T15:00:00Z\",\"@l\":\"Error\",\"@m\":\"SQL timeout\",\"@x\":\"System.Exception: Oops\\n at Handler\",\"SourceContext\":\"Encounter.Service\"}"}
+    e:=Event{Message:"{\"@t\":\"2026-11-23T15:00:00Z\",\"@l\":\"Error\",\"@m\":\"SQL timeout\",\"@x\":\"System.Exception: Oops\\n at Handler\",\"SourceContext\":\"Order.Service\"}"}
     if GuessLevel(e.Message)!="ERROR"{t.Fatal("missing severity")}
     got:=PrettyMessage(e)
-    if len(got)!=2||!strings.Contains(got[0],"[Encounter.Service] SQL timeout")||!strings.Contains(got[1]," at Handler"){t.Fatalf("bad formatting: %v",got)}
+    if len(got)!=2||!strings.Contains(got[0],"[Order.Service] SQL timeout")||!strings.Contains(got[1]," at Handler"){t.Fatalf("bad formatting: %v",got)}
 }
 func TestPlainAndSafety(t *testing.T) {
     msg:="HTTP GET completed {\"TraceId\":\"abc\"}"
@@ -20,6 +20,6 @@ func TestPlainAndSafety(t *testing.T) {
     if LevelCode(GuessLevel("2026-11-23 [ERR] failed"))!="ERR"{t.Fatal("severity")}
 }
 func TestPodGrouping(t *testing.T){
-    if got:=WorkloadFromPod("vitas-emr-api-patient-7ab12ccc9-k9m2n");got!="vitas-emr-api-patient"{t.Fatal(got)}
+    if got:=WorkloadFromPod("demo-shop-api-product-7ab12ccc9-k9m2n");got!="demo-shop-api-product"{t.Fatal(got)}
     if got:=WorkloadFromPod("redis-0");got!="redis"{t.Fatal(got)}
 }

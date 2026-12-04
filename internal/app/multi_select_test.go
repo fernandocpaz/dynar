@@ -37,34 +37,34 @@ func TestAutoSplitMatchesTailgPickerOnWindows(t *testing.T){
 }
 func TestExactPodSelectionExcludesOtherReplicas(t *testing.T){
  all:=[]logui.Source{
-  {Workload:"encounter",Pod:"encounter-a",Container:"app"},
-  {Workload:"encounter",Pod:"encounter-b",Container:"app"},
-  {Workload:"patient",Pod:"patient-1",Container:"app"},
+  {Workload:"order",Pod:"order-a",Container:"app"},
+  {Workload:"order",Pod:"order-b",Container:"app"},
+  {Workload:"product",Pod:"product-1",Container:"app"},
  }
- filtered:=filterInventoryPods(all,map[string]bool{"encounter-b":true})
- if len(filtered)!=1||filtered[0].Pod!="encounter-b"{t.Fatalf("wrong pod sources: %+v",filtered)}
+ filtered:=filterInventoryPods(all,map[string]bool{"order-b":true})
+ if len(filtered)!=1||filtered[0].Pod!="order-b"{t.Fatalf("wrong pod sources: %+v",filtered)}
  events:=[]logui.Event{
-  {Pod:"encounter-a",Message:"other replica"},
-  {Pod:"encounter-b",Message:"selected"},
-  {Pod:"patient-1",Message:"other app"},
+  {Pod:"order-a",Message:"other replica"},
+  {Pod:"order-b",Message:"selected"},
+  {Pod:"product-1",Message:"other app"},
  }
- found:=filterSearchPods(events,map[string]bool{"encounter-b":true})
+ found:=filterSearchPods(events,map[string]bool{"order-b":true})
  if len(found)!=1||found[0].Message!="selected"{t.Fatalf("wrong scoped search: %+v",found)}
  if len(filterInventoryPods(all,nil))!=len(all){t.Fatal("all view should not exclude pods")}
 }
 func TestSplitPodPaneArgsKeepIndependentExactPodSources(t *testing.T){
  opts:=SharedOptions{
-  Source:"prod",Namespace:"apollo",Cluster:"tkgs-prod",
+  Source:"prod",Namespace:"demo-shop",Cluster:"example-production",
   Search:"SQL timeout",FilterFile:"C:/Temp/shared-filter.txt",
  }
- names:=[]string{"encounter-a","encounter-b","patient-1"}
+ names:=[]string{"order-a","order-b","product-1"}
  args:=SplitPodPaneArgs(names,opts,"dynar.exe")
  flat:=strings.Join(args,"|")
  if strings.Count(flat,"--pod-exact")!=len(names){t.Fatalf("one pod flag per pane expected: %v",args)}
  if strings.Contains(flat,"--service")||strings.Contains(flat,"--service-exact"){
   t.Fatalf("pod pane accidentally selects entire workload: %v",args)
  }
- if strings.Count(flat,"--cluster")!=len(names)||strings.Count(flat,"tkgs-prod")!=len(names){
+ if strings.Count(flat,"--cluster")!=len(names)||strings.Count(flat,"example-production")!=len(names){
   t.Fatalf("cluster filter not inherited: %v",args)
  }
  if strings.Count(flat,"--filter-file")!=len(names){t.Fatalf("F1 sync lost: %v",args)}

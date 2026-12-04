@@ -5,8 +5,8 @@ import (
  "testing"
 )
 
-func TestBareDynarRunsApolloProdWithMonitor(t *testing.T) {
- want := []string{"-n", "apollo", "--cluster", "tkgs-prod", "--monitor"}
+func TestBareDynarRunsConfiguredDefaultsWithMonitor(t *testing.T) {
+ want := []string{"-n", "demo-shop", "--cluster", "example-production", "--monitor"}
  if got := bareCommandDefaults(nil); !reflect.DeepEqual(got, want) {
   t.Fatalf("bare dynar args = %q, want %q", got, want)
  }
@@ -18,8 +18,8 @@ func TestBareDynarRunsApolloProdWithMonitor(t *testing.T) {
 func TestExplicitOptionsAreNeverOverridden(t *testing.T) {
  for _, args := range [][]string{
   {"-n", "test"},
-  {"-n", "apollo", "--cluster", "tkgs-qa"},
-  {"--namespace", "emrtrain", "--monitor=false"},
+  {"-n", "demo-shop", "--cluster", "example-testing"},
+  {"--namespace", "demo-training", "--monitor=false"},
   {"--once"},
   {"--help"},
   {"source", "list"},

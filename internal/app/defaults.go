@@ -5,5 +5,5 @@ package app
 // Explicit invocations keep their existing flag semantics unchanged.
 func bareCommandDefaults(args []string) []string {
  if len(args) != 0 { return args }
- return []string{"-n", "apollo", "--cluster", "tkgs-prod", "--monitor"}
+ return []string{"-n", "demo-shop", "--cluster", "example-production", "--monitor"}
 }

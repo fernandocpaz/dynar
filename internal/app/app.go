@@ -76,8 +76,7 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  if err!=nil{fmt.Fprintln(stderr,err);return 2}
  cfg,err:=config.Load()
  if err!=nil{fmt.Fprintln(stderr,err);return 1}
- // Bare dynar uses persisted preferences; the legacy apollo/tkgs-prod/M
- // defaults remain in effect until changed in 'dynar config edit'.
+ // Bare dynar uses the operator's saved startup preferences.
  if len(args)==0{
   ns=cfg.EffectiveNamespace()
   *cluster=cfg.EffectiveCluster()
@@ -230,19 +229,19 @@ func sources(args []string,stdout,stderr io.Writer)int{
 func usage(w io.Writer){
  fmt.Fprint(w,`DynaR - Dynatrace namespace-wide log explorer
 
-  dynar                                      # apollo / tkgs-prod / monitor
+  dynar                                      # open using saved preferences
   dynar setup                                # interactive first-run setup
   dynar config show                          # view settings, never secrets
   dynar config edit                          # edit source/defaults/credentials
   dynar source add prod --url https://TENANT.apps.dynatrace.com --default
-  dynar -n apollo
-  dynar -n apollo --once --since 24h
-  dynar -n apollo --source prod --search timeout --level ERROR
-  dynar -n apollo --source qa --cluster tkgs-qa --output ndjson
-  dynar -n apollo --once --group
-  dynar -n apollo --all
-  dynar -n apollo --split-panes
-  dynar -n apollo --monitor
+  dynar -n demo-shop
+  dynar -n demo-shop --once --since 24h
+  dynar -n demo-shop --source prod --search timeout --level ERROR
+  dynar -n demo-shop --source qa --cluster example-testing --output ndjson
+  dynar -n demo-shop --once --group
+  dynar -n demo-shop --all
+  dynar -n demo-shop --split-panes
+  dynar -n demo-shop --monitor
   dynar update --check
   dynar update
 

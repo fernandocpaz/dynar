@@ -18,8 +18,8 @@ type Config struct {
  Cluster string `json:"cluster,omitempty"`
  Monitor *bool `json:"monitor,omitempty"`
 }
-const DefaultNamespace="apollo"
-const DefaultCluster="tkgs-prod"
+const DefaultNamespace="demo-shop"
+const DefaultCluster="example-production"
 var validName = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9_-]{0,48}$`)
 
 func(c Config)EffectiveNamespace()string{

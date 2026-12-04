@@ -19,7 +19,7 @@ func TestQueryExecuteThenPoll(t *testing.T){
    if r.Method!="POST"{t.Errorf("wrong method")}
    var m map[string]any
    if err:=json.NewDecoder(r.Body).Decode(&m);err!=nil{t.Error(err)}
-   if !strings.Contains(m["query"].(string),`k8s.namespace.name == "apollo"`){t.Errorf("unexpected dql: %s",m["query"])}
+   if !strings.Contains(m["query"].(string),`k8s.namespace.name == "demo-shop"`){t.Errorf("unexpected dql: %s",m["query"])}
    w.WriteHeader(http.StatusAccepted)
    _,_=w.Write([]byte(`{"state":"RUNNING","requestToken":"abc"}`))
   case "/platform/storage/query/v1/query:poll":
@@ -33,7 +33,7 @@ func TestQueryExecuteThenPoll(t *testing.T){
  c,err:=NewClient(srv.URL,Credentials{Token:"demo"});if err!=nil{t.Fatal(err)}
  c.HTTP=srv.Client()
  start:=time.Date(2026,11,23,14,0,0,0,time.UTC)
- result,err:=c.Query(context.Background(),"apollo","",start,start.Add(2*time.Hour),10)
+ result,err:=c.Query(context.Background(),"demo-shop","",start,start.Add(2*time.Hour),10)
  if err!=nil{t.Fatal(err)}
  if len(result.Records)!=1||calls!=2{t.Fatalf("got %d records after %d calls",len(result.Records),calls)}
 }
@@ -49,7 +49,7 @@ func TestDQLQuotedNamespace(t *testing.T){
 }
 
 func TestDQLRequestsHTTPEnrichmentWithoutAggregatingUnrelatedMetrics(t *testing.T){
- q:=DQL("apollo","tkgs-qa",1000)
+ q:=DQL("demo-shop","example-testing",1000)
  for _,field:=range []string{"http.request.method","http.response.status_code","url.path","duration_ms"}{
   if !strings.Contains(q,field){t.Fatalf("missing %s: %s",field,q)}
  }

@@ -15,9 +15,9 @@ func TestStoreChronologicalAndDedup(t *testing.T){
  if len(store.Items)!=2||store.Items[0].Identity!="a"{t.Fatalf("eviction failed: %v",store.Items)}
 }
 func TestFromRecord(t *testing.T){
- e,err:=FromRecord(map[string]any{"timestamp":"2026-11-23T15:00:00.123Z","content":"hello","k8s.namespace.name":"apollo","k8s.deployment.name":"encounter","loglevel":"ERROR"},"qa")
+ e,err:=FromRecord(map[string]any{"timestamp":"2026-11-23T15:00:00.123Z","content":"hello","k8s.namespace.name":"demo-shop","k8s.deployment.name":"order","loglevel":"ERROR"},"qa")
  if err!=nil{t.Fatal(err)}
- if e.Namespace!="apollo"||e.Service!="encounter"||e.Level!="ERROR"||e.Identity==""{t.Fatalf("unexpected event: %+v",e)}
+ if e.Namespace!="demo-shop"||e.Service!="order"||e.Level!="ERROR"||e.Identity==""{t.Fatalf("unexpected event: %+v",e)}
 }
 
 func TestReplayIdentitiesSurviveVisibleLogEviction(t *testing.T){
@@ -38,13 +38,13 @@ func TestFromRecordHTTPAttributesAreUnitSafe(t *testing.T){
    "timestamp":"2026-11-23T15:00:00Z",
    "content":"completed request",
    "http.request.method":"GET",
-   "url.path":"/patients/123",
+   "url.path":"/products/123",
    "http.response.status_code":float64(503),
    "duration_ms":float64(420),
   }
   event,err:=FromRecord(base,"prod")
   if err!=nil{t.Fatal(err)}
-  if event.HTTPMethod!="GET"||event.HTTPPath!="/patients/123"||event.HTTPStatusCode!=503||
+  if event.HTTPMethod!="GET"||event.HTTPPath!="/products/123"||event.HTTPStatusCode!=503||
     !event.HasHTTPDuration||event.HTTPDuration!=420*time.Millisecond{
    t.Fatalf("enriched HTTP data lost: %+v",event)
   }

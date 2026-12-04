@@ -38,7 +38,7 @@ func TestFirstRunWizardPersistsSourceDefaultsAndOSVaultOnly(t *testing.T){
  if name!="prod"||cfg.Default!="prod"||cfg.Sources[name].URL!="https://test.apps.dynatrace.com"{
   t.Fatalf("source config wrong: %+v",cfg)
  }
- if cfg.EffectiveNamespace()!="apollo"||cfg.EffectiveCluster()!="tkgs-prod"||!cfg.EffectiveMonitor(){
+ if cfg.EffectiveNamespace()!="demo-shop"||cfg.EffectiveCluster()!="example-production"||!cfg.EffectiveMonitor(){
   t.Fatalf("default preferences wrong: %+v",cfg)
  }
  if auth.Token!="VERY-SECRET-TOKEN"||v.values["prod/token"]!="VERY-SECRET-TOKEN"{
@@ -49,21 +49,21 @@ func TestFirstRunWizardPersistsSourceDefaultsAndOSVaultOnly(t *testing.T){
   t.Fatal("secret leaked into JSON configuration or terminal output")
  }
  loaded,err:=config.Load();if err!=nil{t.Fatal(err)}
- if loaded.Default!="prod"||loaded.Namespace!="apollo"||loaded.Cluster!="tkgs-prod"{
+ if loaded.Default!="prod"||loaded.Namespace!="demo-shop"||loaded.Cluster!="example-production"{
   t.Fatalf("saved profile not reloaded: %+v",loaded)
  }
 }
 func TestEditChangesURLDefaultsAndReplacesAuth(t *testing.T){
  t.Setenv("DYNAR_CONFIG",filepath.Join(t.TempDir(),"config.json"))
  enabled:=true
- cfg:=config.Config{Default:"prod",Sources:map[string]config.Source{"prod":{URL:"https://old.apps.dynatrace.com"}},Namespace:"apollo",Cluster:"tkgs-prod",Monitor:&enabled}
+ cfg:=config.Config{Default:"prod",Sources:map[string]config.Source{"prod":{URL:"https://old.apps.dynatrace.com"}},Namespace:"demo-shop",Cluster:"example-production",Monitor:&enabled}
  v:=&wizardVault{values:map[string]string{"prod/token":"oldtoken"}}
  out:=new(bytes.Buffer)
- w:=testWizard("\nhttps://new.apps.dynatrace.com\nemrtrain\ntkgs-qa\nno\noauth\nclient-123\n",v,out)
+ w:=testWizard("\nhttps://new.apps.dynatrace.com\ndemo-training\nexample-testing\nno\noauth\nclient-123\n",v,out)
  changed,_,auth,err:=w.configure(cfg,"",true)
  if err!=nil{t.Fatal(err)}
- if changed.Sources["prod"].URL!="https://new.apps.dynatrace.com"||changed.Namespace!="emrtrain"||
-  changed.Cluster!="tkgs-qa"||changed.EffectiveMonitor(){t.Fatalf("edits missing: %+v",changed)}
+ if changed.Sources["prod"].URL!="https://new.apps.dynatrace.com"||changed.Namespace!="demo-training"||
+  changed.Cluster!="example-testing"||changed.EffectiveMonitor(){t.Fatalf("edits missing: %+v",changed)}
  if auth.Method()!="oauth"||auth.ClientID!="client-123"||auth.ClientSecret!="VERY-SECRET-TOKEN"{
   t.Fatalf("oauth auth missing (method %s)",auth.Method())
  }

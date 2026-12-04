@@ -10,7 +10,7 @@ import (
  "time"
 )
 
-const exampleTrace="0ac977cd66f5934ca76eb96044894aa7"
+const exampleTrace="0123456789abcdef0123456789abcdef"
 func TestSpansDQLExactTraceAndRejectsInjection(t *testing.T){
  q,err:=SpansDQL(exampleTrace)
  if err!=nil{t.Fatal(err)}
@@ -29,7 +29,7 @@ func TestQuerySpansUsesActualTimingAndPermissions(t *testing.T){
   if err:=json.NewDecoder(r.Body).Decode(&p);err!=nil{t.Error(err)}
   gotQuery,_=p["query"].(string);gotStart,_=p["defaultTimeframeStart"].(string);gotEnd,_=p["defaultTimeframeEnd"].(string)
   rows:=[]map[string]any{
-   {"trace.id":exampleTrace,"span.id":"1111111111111111","span.name":"POST /encounter","start_time":start.Format(time.RFC3339Nano),"end_time":anchor.Format(time.RFC3339Nano),"service.name":"encounter"},
+   {"trace.id":exampleTrace,"span.id":"1111111111111111","span.name":"POST /order","start_time":start.Format(time.RFC3339Nano),"end_time":anchor.Format(time.RFC3339Nano),"service.name":"order"},
    {"trace.id":exampleTrace,"span.id":"2222222222222222","span.parent_id":"1111111111111111","span.name":"SQL","span.status_code":"error","start_time":start.Add(10*time.Millisecond).Format(time.RFC3339Nano),"end_time":start.Add(50*time.Millisecond).Format(time.RFC3339Nano),"db.system":"mssql","db.query.text":"SELECT 1"},
   }
   _=json.NewEncoder(w).Encode(map[string]any{"state":"SUCCEEDED","result":map[string]any{"records":rows}})
