@@ -367,3 +367,33 @@ The shortcut resolves real entity IDs from Grail logs within the selected cluste
 ### Pod telemetry
 
 The `P` pod picker refreshes observed pod readiness, state, restart counts, age, CPU/memory, recent log activity, image and node data independently of historical log time ranges. `R` refreshes the data. The workload READY column counts observed pods with known readiness. Smartscape requires `storage:smartscape:read`; resource metrics require `storage:metrics:read`. Unknown or ambiguous fields remain unknown. Pod selection remains limited to pods discovered through logs. Pod telemetry is best effort and depends on ingestion and permissions.
+
+## Investigate an incident (Alt+I)
+
+Highlight a log line, an F8 issue, or a span in the F6 waterfall and press
+**Alt+I**. DynaR pins the selected workload or service, cluster, namespace,
+and current F12 time range, then compares observed Dynatrace request spans
+with the preceding equal-length interval. Older selected records get a
+centered window when the existing range is rolling. If the scope is
+ambiguous, select an exact cluster; use **F12** to choose a range of two
+hours or less.
+
+The overview shows request count, failed-request rate as flagged by
+Dynatrace and p95. Pod and templated HTTP route rows highlight up to five
+groups each. DynaR marks sampled, limited, or unavailable results and
+suppresses p95 when fewer than 20 durations are available for the row.
+These are retained request spans, not an estimate of all application
+traffic. A blank window does not establish that no requests occurred.
+
+- **Enter** opens the example trace for a row marked **\***. **Esc** returns
+  to the comparison and then the original log, F8 issue or trace view.
+- **D** shows up to five recorded, scope-matched Grail deployment events.
+  It does not infer deployments from pod restarts. This optional view
+  needs `storage:events:read` as well as applicable bucket access.
+- **C** copies the source alias, cluster, namespace, service or workload,
+  incident window and trace ID. It omits raw logs, SQL and credentials;
+  nothing is sent to an AI provider by this action.
+
+The comparison needs `storage:spans:read` and applicable bucket access.
+It runs only when requested and does not require Kubernetes access, a
+SQL Server connection or a DynaR MCP server.

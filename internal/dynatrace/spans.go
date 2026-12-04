@@ -70,6 +70,7 @@ func parseSpans(records []map[string]any,traceID string)([]logui.Span,int){
    StatusMessage:spanText(row,"span.status_message"),Start:start,End:end,
    HTTPStatus:spanText(row,"http.response.status_code"),Method:spanText(row,"http.request.method"),
    Path:spanText(row,"http.route","url.path"),DBSystem:spanText(row,"db.system.name","db.system"),
+   WorkloadName:spanText(row,"k8s.workload.name"),
    ServiceName:spanText(row,"service.name"),ClusterName:spanText(row,"k8s.cluster.name"),NamespaceName:spanText(row,"k8s.namespace.name"),
    SQLStatement:spanText(row,"db.query.text","db.statement"),
    MessagingSystem:spanText(row,"messaging.system"),
