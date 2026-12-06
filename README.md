@@ -52,10 +52,17 @@ On PowerShell, use `$env:DYNAR_PROD_TOKEN = 'YOUR_DYNATRACE_PLATFORM_TOKEN'` ins
 DynaR checks GitHub's latest stable release once at interactive startup, without delaying namespace log collection. When a newer stable version is published, an in-terminal prompt offers **Later** (the default) or **Update & restart**. Press `U` to install immediately, `Tab` to change the focused action, `Enter` to select, or `Esc` to continue. DynaR will verify the downloaded executable's SHA-256 digest, check the version it reports, safely replace the installed binary, and restart with the same arguments. A failed update preserves the existing executable.
 
 ```bash
-dynar update --check     # compare installed vs latest stable release
-dynar update             # install verified release and exit
+dynar update --check     # preview the latest release and What’s New
+dynar update             # show release highlights, install and exit
+dynar whats-new          # re-open this version’s bundled notes offline
 dynar -n demo-shop --no-update-check   # disable automatic startup check
 ```
+
+On the first interactive launch of each version, **What's New** shows the
+bundled release highlights. Press **Enter** or **Esc** to continue; run
+`dynar whats-new` to revisit them. This works without an Internet connection and
+does not add notes to snapshots or redirected output. The release workflow
+requires a matching summary in [release history](internal/releasenotes/changes.md).
 
 Set `DYNAR_NO_UPDATE_CHECK=1` to disable checks by default. Updates require a writable install directory. Standalone snapshots and redirected output never prompt. Development builds do not offer automatic updates. Published releases include binaries for Linux, Windows, and macOS where supported; existing source credentials/configuration are not modified.
 
@@ -368,6 +375,21 @@ The shortcut resolves real entity IDs from Grail logs within the selected cluste
 ### Pod telemetry
 
 The `P` pod picker refreshes observed pod readiness, state, restart counts, age, CPU/memory, recent log activity, image and node data independently of historical log time ranges. `R` refreshes the data. The workload READY column counts observed pods with known readiness. Smartscape requires `storage:smartscape:read`; resource metrics require `storage:metrics:read`. Unknown or ambiguous fields remain unknown. Pod selection remains limited to pods discovered through logs. Pod telemetry is best effort and depends on ingestion and permissions.
+
+## Export an exact incident window
+
+Use `--once --from <RFC3339> --to <RFC3339>` to fetch the same historical window
+again, without calculating a rolling lookback. Include a timezone offset or
+`Z` on both timestamps. The start is inclusive and the end is exclusive; windows
+can be up to 30 days. Do not combine these options with `--since`.
+
+```powershell
+dynar -n demo-shop --cluster example-production --once --from 2026-01-20T14:00:00Z --to 2026-01-20T14:15:00Z --output ndjson
+```
+
+Snapshot filters such as `--level` and `--service` still apply. Warnings about
+sampling or query limits go to stderr. NDJSON contains real log data from your
+selected source; check it for sensitive values before sharing.
 
 ## Investigate an incident (Alt+I)
 

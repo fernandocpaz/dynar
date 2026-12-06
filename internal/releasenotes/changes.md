@@ -1,0 +1,11 @@
+# DynaR release history
+
+## v0.4.27
+- See What's New on first interactive launch, in `dynar update --check`, or anytime with `dynar whats-new`.
+- Pull the exact log window from an incident with `--once --from ... --to ...`. Timestamps accept offsets and results can be exported as NDJSON.
+
+## v0.4.26
+- Documentation, default example settings, and test fixtures now use fictional environments and telemetry.
+
+## v0.4.25
+- Press Alt+I on a log, issue, or span to compare the incident with the previous window. Drill into example traces and check reported deployments.

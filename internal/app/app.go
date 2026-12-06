@@ -24,6 +24,7 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
    case "help","--help","-h":usage(stdout);return 0
    case "version","--version":fmt.Fprintln(stdout,BuildDescription());return 0
    case "update":return updateCommand(ctx,args[1:],stdout,stderr)
+   case "whats-new","what's-new":return whatsNewCommand(args[1:],stdout,stderr)
    case "source":return sources(args[1:],stdout,stderr)
    case "setup":return configCommand([]string{"edit"},stdout,stderr)
    case "config":return configCommand(args[1:],stdout,stderr)
@@ -35,6 +36,8 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  nsLong:=fs.String("namespace","","Kubernetes namespace")
  source:=fs.String("source","","Configured Dynatrace source")
  cluster:=fs.String("cluster","","Optional Kubernetes cluster name")
+ from:=fs.String("from","","Snapshot start (RFC3339 with timezone, inclusive)")
+ to:=fs.String("to","","Snapshot end (RFC3339 with timezone, exclusive)")
  since:=fs.Duration("since",30*time.Minute,"Initial lookback")
  refresh:=fs.Duration("refresh",10*time.Second,"Follow polling interval")
  once:=fs.Bool("once",false,"Query history once without following")
@@ -64,6 +67,10 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
   ns=*nsLong
  }
  if *since<=0||*since>30*24*time.Hour{fmt.Fprintln(stderr,"--since must be greater than zero and no more than 720h");return 2}
+ sinceSet:=false
+ fs.Visit(func(f *flag.Flag){if f.Name=="since"{sinceSet=true}})
+ fixedStart,fixedEnd,err:=snapshotBounds(*from,*to,*once||*noFollow,sinceSet)
+ if err!=nil{fmt.Fprintln(stderr,err);return 2}
  if *refresh<time.Second{fmt.Fprintln(stderr,"--refresh must be at least 1s");return 2}
  if *limit<1||*limit>100000||*maxQueries<1||*maxQueries>256||*bufferLines<1{fmt.Fprintln(stderr,"invalid --limit, --max-queries, or --buffer-lines");return 2}
  if *output!="text"&&*output!="ndjson"{fmt.Fprintln(stderr,"--output must be text or ndjson");return 2}
@@ -122,7 +129,12 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  store:=logs.NewStore(*bufferLines)
  lastEnd:=time.Now().UTC()
  windowStart:=lastEnd.Add(-*since)
- fmt.Fprintf(stderr,"DynaR | source=%s namespace=%s since=%s follow=%t\n",name,ns,since.String(),follow)
+ if !fixedStart.IsZero(){
+  windowStart,lastEnd=fixedStart,fixedEnd
+  fmt.Fprintf(stderr,"DynaR | source=%s namespace=%s from=%s to=%s follow=false\n",name,ns,windowStart.Format(time.RFC3339Nano),lastEnd.Format(time.RFC3339Nano))
+ }else{
+  fmt.Fprintf(stderr,"DynaR | source=%s namespace=%s since=%s follow=%t\n",name,ns,since.String(),follow)
+ }
  for{
   events,warnings,err:=collector.Load(ctx,name,ns,*cluster,windowStart,lastEnd)
   if err!=nil{fmt.Fprintln(stderr,"query failed:",err);return 1}
@@ -242,6 +254,8 @@ func usage(w io.Writer){
   dynar -n demo-shop --all
   dynar -n demo-shop --split-panes
   dynar -n demo-shop --monitor
+  dynar -n demo-shop --once --from 2026-01-20T14:00:00Z --to 2026-01-20T14:15:00Z
+  dynar whats-new
   dynar update --check
   dynar update
 
@@ -250,7 +264,7 @@ OAuth client credentials: DYNAR_CLIENT_ID and DYNAR_CLIENT_SECRET (or source-pre
 Tokens are read from environment variables or the native OS credential vault, never saved in source configuration.
 
 Options: -n, --namespace, --source, --cluster, --since, --refresh,
-         --once, --no-follow, --search, --regex, --level, --service,
+         --once, --no-follow, --from, --to, --search, --regex, --level, --service,
          --output text|ndjson, --no-ui, --group (snapshots), --all,
          --split-panes, --monitor, --no-update-check,
          --limit, --max-queries, --buffer-lines.

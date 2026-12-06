@@ -48,15 +48,20 @@ func loadingNamespaceMessage(opts SharedOptions) string {
 }
 
 func sharedViewer(ctx context.Context,c Collector,opts SharedOptions,stdout,stderr io.Writer)(bool,error){
+ configPath,err:=config.Path()
+ if err!=nil{return false,fmt.Errorf("resolve shared timeframe path: %w",err)}
+ if err=os.MkdirAll(filepath.Dir(configPath),0700);err!=nil{return false,fmt.Errorf("create timeframe directory: %w",err)}
+ if opts.FilterFile=="" && interactiveSetup(stdout) {
+  quit,err:=showWhatsNewOnce(ctx,configPath,stdout)
+  if err!=nil && ctx.Err()==nil{fmt.Fprintln(stderr,"DynaR What's New:",err)}
+  if quit{return false,nil}
+ }
  if !opts.NoUpdateCheck && !isUpdateCheckDisabled() && StableBuild(){
   restart,quit,err:=promptDynaRUpdate(ctx)
   if err!=nil{fmt.Fprintln(stderr,"DynaR update check:",err)}
   if quit{return false,nil}
   if restart{return true,nil}
  }
- configPath,err:=config.Path()
- if err!=nil{return false,fmt.Errorf("resolve shared timeframe path: %w",err)}
- if err=os.MkdirAll(filepath.Dir(configPath),0700);err!=nil{return false,fmt.Errorf("create timeframe directory: %w",err)}
  timeFile:=configPath+".time-range"
  catalog:=newScopeCatalog(opts.TimeClient,timeFile)
  catalog.remember(opts.Cluster,opts.Namespace)

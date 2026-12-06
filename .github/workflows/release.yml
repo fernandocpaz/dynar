@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      whats_new: ${{ steps.notes.outputs.whats_new }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +40,19 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Require What’s New notes
+        id: notes
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.version }}
+        shell: bash
+        run: |
+          notes="$(python3 .github/scripts/whats_new.py "$RELEASE_TAG")"
+          {
+            echo 'whats_new<<DYNAR_NOTES_END'
+            printf '%s\n' "$notes"
+            echo 'DYNAR_NOTES_END'
+          } >> "$GITHUB_OUTPUT"
 
   validate:
     strategy:
@@ -143,6 +157,11 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           body: |
+            ## What's New
+
+            ${{ needs.metadata.outputs.whats_new }}
+
+            ## Installation
             Built from tested `main` commit `${{ github.sha }}`.
 
             **First installation on Windows:** download **DynaR-Setup.exe** from the assets below and run it. It contains both x64 and ARM64 binaries, installs for the current user and adds DynaR to PATH. No Go or tailg installation is required. Open a new terminal and run `dynar`.
