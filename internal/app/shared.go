@@ -220,6 +220,7 @@ func sharedViewer(ctx context.Context,c Collector,opts SharedOptions,stdout,stde
    },
    Spans:spanCallback(opts.SpansClient),
    Investigate:investigationCallback(opts.SpansClient),
+   SaveInvestigation:bookmarkStore(configPath+".bookmarks").save,
    InvestigationCluster:opts.Cluster,InvestigationSource:opts.Source,
    InvestigateDeployments:investigationDeploymentsCallback(opts.SpansClient),
    ErrorLogs:currentBroker.ErrorLogs,

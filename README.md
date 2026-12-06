@@ -420,3 +420,25 @@ traffic. A blank window does not establish that no requests occurred.
 The comparison needs `storage:spans:read` and applicable bucket access.
 It runs only when requested and does not require Kubernetes access, a
 SQL Server connection or a DynaR MCP server.
+
+
+### Incident bookmarks
+
+In the **Alt+I** comparison, press **B** to save the incident. Highlight a row
+with a trace marker first to save that example trace; otherwise DynaR keeps
+the original trace if there is one. The screen shows the bookmark ID.
+
+```powershell
+dynar bookmark list
+dynar bookmark open 0123456789ab
+dynar bookmark delete 0123456789ab
+```
+
+Opening a bookmark returns directly to the comparison with the original time
+window and scope, without opening a live log stream or changing the shared F12
+time range. Press **T** to open the saved trace when available. The source must
+still be configured and you need access to the retained Dynatrace data.
+
+Bookmarks are stored beside your local DynaR configuration. They hold source
+alias, cluster, namespace, workload/service, window, and optional trace anchor
+only. They do not store logs, SQL, or credentials, and do not sync elsewhere.

@@ -1,5 +1,8 @@
 # DynaR release history
 
+## v0.4.28
+- Press B in Investigate to save an incident locally and reopen the same scope, time window, and optional trace from `dynar bookmark list`.
+
 ## v0.4.27
 - See What's New on first interactive launch, in `dynar update --check`, or anytime with `dynar whats-new`.
 - Pull the exact log window from an incident with `--once --from ... --to ...`. Timestamps accept offsets and results can be exported as NDJSON.

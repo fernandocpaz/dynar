@@ -4,9 +4,9 @@ go 1.25.0
 
 require (
 	github.com/NimbleMarkets/ntcharts v0.5.1 // indirect
-	github.com/charmbracelet/bubbles v1.0.0 // indirect
-	github.com/charmbracelet/bubbletea v1.3.10 // indirect
-	github.com/charmbracelet/lipgloss v1.1.0 // indirect
+	github.com/charmbracelet/bubbles v1.0.0
+	github.com/charmbracelet/bubbletea v1.3.10
+	github.com/charmbracelet/lipgloss v1.1.0
 	github.com/charmbracelet/x/ansi v0.11.6 // indirect
 	github.com/charmbracelet/x/term v0.2.2 // indirect
 	github.com/lrstanley/bubblezone v0.0.0-20240914071701-b48c55a5e78e // indirect
@@ -36,7 +36,7 @@ require (
 	golang.org/x/text v0.20.0 // indirect
 )
 
-require github.com/fernandocpaz/tailg v0.1.71-0.20261204014902-58e086db8335
+require github.com/fernandocpaz/tailg v0.1.71-0.20261206185312-73ab8dd61fd1
 
 require github.com/zalando/go-keyring v0.2.8
 
