@@ -25,6 +25,7 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
    case "version","--version":fmt.Fprintln(stdout,BuildDescription());return 0
    case "update":return updateCommand(ctx,args[1:],stdout,stderr)
    case "whats-new","what's-new":return whatsNewCommand(args[1:],stdout,stderr)
+   case "bookmark","bookmarks":return bookmarkCommand(ctx,args[1:],stdout,stderr)
    case "source":return sources(args[1:],stdout,stderr)
    case "setup":return configCommand([]string{"edit"},stdout,stderr)
    case "config":return configCommand(args[1:],stdout,stderr)
@@ -255,6 +256,7 @@ func usage(w io.Writer){
   dynar -n demo-shop --split-panes
   dynar -n demo-shop --monitor
   dynar -n demo-shop --once --from 2026-01-20T14:00:00Z --to 2026-01-20T14:15:00Z
+  dynar bookmark list
   dynar whats-new
   dynar update --check
   dynar update
