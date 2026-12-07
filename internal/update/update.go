@@ -24,6 +24,7 @@ const maxBinarySize = 128 << 20
 
 type Release struct {
 	Version    string  `json:"tag_name"`
+	Body       string  `json:"body"`
 	Draft      bool    `json:"draft"`
 	Prerelease bool    `json:"prerelease"`
 	Assets     []Asset `json:"assets"`
