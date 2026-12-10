@@ -1,5 +1,8 @@
 # DynaR release history
 
+## v0.4.29
+- Investigate and bookmark an F8 issue in its own cluster and namespace. Identical issues in different scopes stay separate; issues without scope won’t start a query.
+
 ## v0.4.28
 - Press B in Investigate to save an incident locally and reopen the same scope, time window, and optional trace from `dynar bookmark list`.
 
