@@ -13,7 +13,7 @@ import (
  "github.com/fernandocpaz/tailg/pkg/logui"
 )
 
-// Broker executes exactly one namespace-wide Grail query per polling cycle.
+// Broker shares one bounded namespace scan per polling cycle.
 // Per-pod subscriptions consume that shared result, not their own DQL queries.
 type Broker struct{
  mu sync.RWMutex
@@ -21,34 +21,27 @@ type Broker struct{
  source,namespace,cluster string
  refresh,history time.Duration
  store *logs.Store
- subs map[string]map[chan logs.Event]struct{}
+ subs map[string]map[chan []logs.Event]struct{}
  lastEnd time.Time
  cacheStart time.Time
  cacheComplete bool
  timeFile string
  lastError error
  warnings []string
+ coverage coverage
+ evicted int64
  overflow int64
 }
 func NewBroker(c Collector,source,namespace,cluster string,since,refresh time.Duration,buffer int)*Broker{
  if refresh<time.Second{refresh=10*time.Second}
  if since<=0{since=30*time.Minute}
  return &Broker{collector:c,source:source,namespace:namespace,cluster:cluster,
-   refresh:refresh,history:since,store:logs.NewStore(buffer),subs:make(map[string]map[chan logs.Event]struct{})}
+   refresh:refresh,history:since,store:logs.NewStore(buffer),subs:make(map[string]map[chan []logs.Event]struct{})}
 }
 func(b *Broker) Bootstrap(ctx context.Context)error{
- end:=time.Now().UTC()
- events,warnings,err:=b.collector.Load(ctx,b.source,b.namespace,b.cluster,end.Add(-b.history),end)
- if err!=nil{return err}
- b.mu.Lock()
- defer b.mu.Unlock()
- b.store.Add(events)
- b.warnings=warnings
- b.lastEnd=end
- b.cacheStart=end.Add(-b.history)
- b.cacheComplete=len(warnings)==0&&len(b.store.Items)<b.store.Max
- return nil
+ return b.refreshAt(ctx,time.Now().UTC())
 }
+
 func (b *Broker) Run(ctx context.Context){
  ticker:=time.NewTicker(b.refresh)
  defer ticker.Stop()
@@ -56,31 +49,7 @@ func (b *Broker) Run(ctx context.Context){
   select {
   case <-ctx.Done():return
   case <-ticker.C:
-   b.mu.RLock()
-   previous:=b.lastEnd
-   b.mu.RUnlock()
-   if previous.IsZero(){continue}
-   end:=time.Now().UTC()
-   events,warnings,err:=b.collector.Load(ctx,b.source,b.namespace,b.cluster,previous.Add(-5*time.Minute),end)
-   b.mu.Lock()
-   if err!=nil{
-    b.lastError=err
-   }else{
-    b.lastError=nil
-    b.warnings=warnings
-    if len(warnings)>0{b.cacheComplete=false}
-    // Never move the cursor past a failed query. Late ingestion is still
-    // retrievable from the overlapping polling window.
-    b.lastEnd=end
-    newEvents:=b.store.Add(events)
-    if len(b.store.Items)>=b.store.Max{b.cacheComplete=false}
-    for _,ev:=range newEvents{
-     for subscriber:=range b.subs[recordSource(ev).Key()]{
-      select {case subscriber<-ev:default:b.overflow++}
-     }
-    }
-   }
-   b.mu.Unlock()
+   _=b.refreshAt(ctx,time.Now().UTC())
   }
  }
 }
@@ -143,14 +112,14 @@ func (b *Broker) Apps()[]logui.App{
 func (b *Broker) Subscribe(ctx context.Context,source logui.Source,out chan<- logui.Event)error{
  // Register before replaying buffered history: new records arriving during
  // the replay are queued instead of lost.
- sub:=make(chan logs.Event,8192)
+ sub:=make(chan []logs.Event,4)
  b.mu.Lock()
  history:=make([]logs.Event,0,256)
  for _,ev:=range b.store.Items{
   if recordSource(ev).Key()==source.Key(){history=append(history,ev)}
  }
  key:=source.Key()
- if b.subs[key]==nil{b.subs[key]=make(map[chan logs.Event]struct{})}
+ if b.subs[key]==nil{b.subs[key]=make(map[chan []logs.Event]struct{})}
  b.subs[key][sub]=struct{}{}
  b.mu.Unlock()
  defer func(){b.mu.Lock();delete(b.subs[key],sub);if len(b.subs[key])==0{delete(b.subs,key)};b.mu.Unlock()}()
@@ -161,9 +130,10 @@ func (b *Broker) Subscribe(ctx context.Context,source logui.Source,out chan<- lo
  for {
   select{
   case <-ctx.Done():return nil
-  case e:=<-sub:
-   if recordSource(e).Key()!=source.Key(){continue}
-   if err:=send(e);err!=nil{return err}
+  case batch:=<-sub:
+   for _,e:=range batch{
+    if err:=send(e);err!=nil{return err}
+   }
   }
  }
 }
@@ -238,7 +208,8 @@ func(b *Broker)LogDetails(ctx context.Context,selected logui.Event)([]logui.Even
 func (b *Broker) Status()error{
  b.mu.RLock();defer b.mu.RUnlock()
  if b.lastError!=nil{return b.lastError}
- if b.overflow>0{return fmt.Errorf("%d live events missed by slow subscriber; reload or increase buffer",b.overflow)}
+ if b.overflow>0{return fmt.Errorf("%d live events missed by slow subscriber, reload with F12",b.overflow)}
  if len(b.warnings)>0{return errors.New(strings.Join(b.warnings,"; "))}
+ if b.coverage.uncertain{return errors.New("earlier log coverage unverified")}
  return nil
 }

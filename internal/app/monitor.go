@@ -55,7 +55,7 @@ func(b *Broker) Monitor(ctx context.Context,client *dynatrace.Client)(logui.Moni
   }
  }
  warnings:=make([]string,0,3)
- if logWarning!=""{warnings=append(warnings,logWarning)}
+ if logWarning!=""{warnings=append(warnings,b.coverageLine(),logWarning)}
  if client==nil{
   warnings=append(warnings,"Dynatrace metrics not configured")
  }else{

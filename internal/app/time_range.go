@@ -46,7 +46,7 @@ func(b *Broker)LoadTimeRange(ctx context.Context,client *dynatrace.Client,worklo
   }
   // Reuse complete retained history; query just the missing tail plus the
   // ordinary late-ingestion overlap. A manual reload bypasses this cache.
-  if overlap:=b.lastEnd.Add(-5*time.Minute);overlap.After(from){queryFrom=overlap}
+  if overlap:=b.lastEnd.Add(-ingestionOverlap);overlap.After(from){queryFrom=overlap}
  }
  b.mu.RUnlock()
  collector:=b.collector
@@ -54,6 +54,11 @@ func(b *Broker)LoadTimeRange(ctx context.Context,client *dynatrace.Client,worklo
   ws,ps:=sortedTargets(workloads),sortedTargets(pods)
   collector.Query=func(ctx context.Context,ns,cluster string,start,end time.Time,limit int)(dynatrace.Result,error){
    return client.QueryTargets(ctx,ns,cluster,start,end,limit,ws,ps)
+  }
+  if collector.Count!=nil{
+   collector.Count=func(ctx context.Context,ns,cluster string,start,end time.Time)(int64,error){
+    return client.CountLogs(ctx,ns,cluster,start,end,ws,ps)
+   }
   }
  }
  records,warnings,err:=collector.Load(ctx,b.source,b.namespace,b.cluster,queryFrom,to)

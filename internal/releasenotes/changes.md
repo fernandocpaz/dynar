@@ -1,5 +1,10 @@
 # DynaR release history
 
+## v0.4.30
+- DynaR loads the newest logs first and retries unfinished time ranges as live polling continues. The pickers show pending ranges and evictions.
+- Use --verify-counts to compare downloaded records with a separate Grail count when query capacity allows. Snapshot summaries go to stderr.
+- Pages now hold up to 5,000 logs by default. The viewer keeps up to 100,000 records. Windows split panes inherit your limits.
+
 ## v0.4.29
 - Investigate and bookmark an F8 issue in its own cluster and namespace. Identical issues in different scopes stay separate; issues without scope won’t start a query.
 

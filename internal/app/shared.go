@@ -21,7 +21,8 @@ type SharedOptions struct {
  Source, Namespace, Cluster, Service, Pod, Search string
  Regex bool
  Since, Refresh time.Duration
- BufferLines int
+ BufferLines, Limit, MaxQueries int
+ VerifyCounts bool
  NoUpdateCheck bool
  All bool
  SplitPanes bool
@@ -204,10 +205,7 @@ func sharedViewer(ctx context.Context,c Collector,opts SharedOptions,stdout,stde
    },
    RegexFilter:func()string{if opts.Regex{return opts.Search};return ""}(),
    Stream:currentBroker.Subscribe,
-   Inventory:func(ctx context.Context)([]logui.Source,error){
-    if err:=currentBroker.Status();err!=nil{return nil,err}
-    return filterInventoryPods(currentBroker.Inventory(selected),selectedPods),nil
-   },
+   Inventory:currentBroker.viewerInventory(list,selected,selectedPods),
    Search:func(ctx context.Context,text string)([]logui.Event,error){
     found,err:=currentBroker.Search(ctx,text,selected)
     if err!=nil{return nil,err}
