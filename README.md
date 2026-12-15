@@ -1,6 +1,6 @@
 # DynaR
 
-**DynaR** is a standalone, read-only Go CLI for browsing all Dynatrace Grail logs in a Kubernetes namespace. **Its interactive picker and log viewer now use tailg's actual shared engine**, not a parallel imitation. The DynaR binary and releases remain independent. It is separate from [tailg](https://github.com/fernandocpaz/tailg): it does **not** require `kubectl` or a Kubernetes connection.
+**DynaR** is a standalone, read-only Go CLI for browsing Dynatrace Grail logs in a Kubernetes namespace. **Its interactive picker and log viewer now use tailg's actual shared engine**, not a parallel imitation. The DynaR binary and releases remain independent. It is separate from [tailg](https://github.com/fernandocpaz/tailg): it does **not** require `kubectl` or a Kubernetes connection.
 
 ## First installation (Windows)
 
@@ -68,7 +68,7 @@ Set `DYNAR_NO_UPDATE_CHECK=1` to disable checks by default. Updates require a wr
 
 ## Terminal UI — the actual tailg picker and log viewer
 
-Running `dynar -n demo-shop` queries all accessible logs in the namespace once,
+Running `dynar -n demo-shop` loads recent logs for the namespace,
 then opens the **real tailg workload picker**. Use Up/Down to navigate, Space
 to select multiple services, and Enter to open their log streams. The viewer
 is tailg's production terminal implementation, not the old DynaR prototype
@@ -127,13 +127,23 @@ dynar source use qa
 ## Data retrieval and reliability
 
 - Runs read-only queries through Dynatrace Grail Query API (`query:execute` and `query:poll`).
-- Saturated queries are recursively split into smaller time windows until the budget is exhausted (`--max-queries`, default 32).
-- Prints explicit warnings when query limits or sampling prevent complete results.
-- Keeps a bounded memory buffer (`--buffer-lines`, default 20,000), sorts chronologically, and deduplicates known records across a five-minute polling overlap.
-- Offers interactive per-service panels, plain text and NDJSON output. CLI search/filter uses `--search`, `--regex`, `--service`, and `--level`. Full-screen service tiles, inline search, and a combined timeline are included; charts are planned.
-- Namespace logs must be tagged with `k8s.namespace.name`. The CLI cannot retrieve logs that Dynatrace did not ingest, records beyond retention, or records blocked by IAM restrictions.
+- Starts with the newest records and adjusts subsequent time windows to the observed log rate. DynaR rechecks the timestamp at a page boundary and sorts each update chronologically. A burst that fills a page at one timestamp can still be incomplete.
+- Requests up to 5,000 records per query (`--limit`). The default budget is 32 log queries per update (`--max-queries`). The viewer retains up to 100,000 records (`--buffer-lines`). Lower that setting to reduce memory use, especially with separate Windows panes. Snapshot exports can include more rows than the viewer retains.
+- During live polling, overlapping reads cover the previous five minutes for late arrivals. DynaR keeps unfinished intervals in memory and retries them after reading recent logs. It reserves part of the same budget for older gaps when possible. Recovery needs at least two queries per update. Sustained overload can outpace recovery.
+- The workload and pod pickers show the latest namespace read, pending ranges, backfill rows, and any buffer evictions. Counts describe a single read and can include previously seen records. Evicted rows were retrieved and have since aged out of memory. Live windows report incomplete reads, and F12 can reload a narrower interval.
+- DynaR can only query logs tagged with `k8s.namespace.name` that Grail ingested, retained and made accessible to your account. Sampling, delayed ingestion, API limits and slow viewers can still leave gaps.
 
-Grail Query API is intended for bounded queries, not bulk data export. Extremely large time ranges may be expensive or incomplete; DynaR warns where known. Refresh mode polls rather than using a server push/stream. Delayed ingestion beyond five minutes may require a historical query.
+### Check a log window
+
+Use `--verify-counts` to compare the retrieved rows with a separate Grail count for the same source, scope and time interval. This is optional because it adds a query and can increase scan costs. DynaR uses spare capacity within the query budget. A missing or sampled count is reported as unknown. A count difference can also reflect data arriving between queries.
+
+```powershell
+dynar -n demo-shop --cluster example-production --once --verify-counts --output ndjson --from 2026-01-20T14:00:00Z --to 2026-01-20T14:15:00Z > logs.ndjson
+```
+
+The summary and warnings go to stderr. For example, `Logs · 60000/60000 Grail · 60000 new · 25 filtered` means the count matched before 25 rows were removed by local filters. The NDJSON file contains 59,975 events. Matching totals do not prove that every individual record is identical.
+
+A snapshot stops at the configured budget. If it reports a gap, use shorter adjacent intervals with an inclusive start and exclusive end, or increase `--max-queries`. For a burst at one timestamp, increase `--limit`. Live sessions retry budget gaps and count mismatches in the current scope. Changing scope or exiting discards the retry queue.
 
 ## Sources and credentials
 
@@ -155,7 +165,7 @@ References: [Dynatrace platform tokens](https://docs.dynatrace.com/docs/manage/i
 
 ## Shared UI and provider-only functionality
 
-Interactive mode uses `github.com/fernandocpaz/tailg/pkg/logui`. DynaR queries Grail **once per namespace polling interval**, then supplies the results to tailg's UI via an in-memory multiplexer. Source and authentication remain Dynatrace; tailg remains fully usable with Kubernetes unchanged.
+Interactive mode uses `github.com/fernandocpaz/tailg/pkg/logui`. DynaR shares one namespace scan across the selected workloads each polling interval, then supplies the results to tailg's UI via an in-memory multiplexer. Source and authentication remain Dynatrace; tailg remains fully usable with Kubernetes unchanged.
 
 The exact tailg log-viewer shortcuts replace DynaR's former prototype grid shortcuts. In particular, F1 filters matches, F3 opens retained error logs, F5 shows heartbeat analysis, F8 issues, F9 analytics/charts, F10 security, and F6 traces. The workload picker uses Space multi-select and Enter open. `--all` skips the picker. Full-history searches use the selected `--since` window and fail visibly if query completeness cannot be confirmed.
 
@@ -196,7 +206,7 @@ dynar -n demo-shop --split-panes
 
 Pick several workloads with Space and press Enter. DynaR opens one Windows
 Terminal pane per selected service in a single tab. DynaR uses the terminal dimensions at launch to place panes side by side on wide screens, stack them in narrow windows, or form balanced rows for larger selections. Each pane preserves the configured Dynatrace source,
-cluster, lookback and search settings, with its own tailg log viewer.
+cluster, lookback, retrieval limits, count verification and search settings, with its own tailg log viewer.
 
 Like tailg's separate-process panes, **each DynaR pane queries Dynatrace
 independently**. For high-volume namespaces, opening a single multi-service

@@ -155,11 +155,15 @@ func(c *Client)call(ctx context.Context, method,path string,payload any)(queryRe
 func DQL(namespace,cluster string,limit int)string{
  return scopedLogsDQL(namespace,cluster,limit,nil,nil)
 }
-func scopedLogsDQL(namespace,cluster string,limit int,workloads,pods []string)string{
+func logScope(namespace,cluster string,workloads,pods []string)string{
  filter:="fetch logs\n| filter k8s.namespace.name == "+strconv.Quote(namespace)
  if cluster!=""{filter+="\n| filter k8s.cluster.name == "+strconv.Quote(cluster)}
  if predicate:=targetPredicate(workloads,pods);predicate!=""{filter+="\n| filter ("+predicate+")"}
- filter+="\n| fields timestamp, content, loglevel, k8s.cluster.name, k8s.namespace.name, k8s.workload.name, k8s.deployment.name, k8s.statefulset.name, k8s.daemonset.name, k8s.job.name, k8s.cronjob.name, k8s.pod.name, k8s.container.name, dt.process.name, trace_id, span_id, request_id, id, http.request.method, http.method, http.response.status_code, http.status_code, url.path, http.route, http.target, duration, http.server.request.duration, duration_ms, elapsed_ms\n| sort timestamp asc\n| limit "+strconv.Itoa(limit)
+ return filter
+}
+func scopedLogsDQL(namespace,cluster string,limit int,workloads,pods []string)string{
+ filter:=logScope(namespace,cluster,workloads,pods)
+ filter+="\n| fields timestamp, content, loglevel, k8s.cluster.name, k8s.namespace.name, k8s.workload.name, k8s.deployment.name, k8s.statefulset.name, k8s.daemonset.name, k8s.job.name, k8s.cronjob.name, k8s.pod.name, k8s.container.name, dt.process.name, trace_id, span_id, request_id, id, http.request.method, http.method, http.response.status_code, http.status_code, url.path, http.route, http.target, duration, http.server.request.duration, duration_ms, elapsed_ms\n| sort timestamp desc\n| limit "+strconv.Itoa(limit)
  return filter
 }
 func(c *Client)Query(ctx context.Context,namespace,cluster string,start,end time.Time,limit int)(Result,error){
@@ -202,7 +206,7 @@ func(c *Client)QueryDQL(ctx context.Context,query string,start,end time.Time,lim
  out:=Result{Records:result.Result.Records,AtLimit:len(result.Result.Records)>=limit}
  if result.Result.Metadata.Grail.Sampled {out.Warnings=append(out.Warnings,"Dynatrace sampled data; results are incomplete")}
  for _,n:=range result.Result.Metadata.Grail.Notifications {
-  if strings.EqualFold(n.Severity,"WARN")||strings.EqualFold(n.Severity,"ERROR"){
+  if strings.EqualFold(n.Severity,"WARN")||strings.EqualFold(n.Severity,"WARNING")||strings.EqualFold(n.Severity,"ERROR"){
    msg:=n.Message;if msg==""{msg=n.NotificationType}
    out.Warnings=append(out.Warnings,msg)
    upper:=strings.ToUpper(n.NotificationType+" "+msg)

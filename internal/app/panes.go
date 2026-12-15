@@ -70,6 +70,15 @@ func paneArgsForSize(names []string, opts SharedOptions, executable string, podM
 		if opts.BufferLines > 0 {
 			args = append(args, "--buffer-lines", strconv.Itoa(opts.BufferLines))
 		}
+		if opts.Limit > 0 {
+			args = append(args, "--limit", strconv.Itoa(opts.Limit))
+		}
+		if opts.MaxQueries > 0 {
+			args = append(args, "--max-queries", strconv.Itoa(opts.MaxQueries))
+		}
+		if opts.VerifyCounts {
+			args = append(args, "--verify-counts")
+		}
 		if opts.Search != "" {
 			args = append(args, "--search", opts.Search)
 		}

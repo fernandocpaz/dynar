@@ -121,6 +121,7 @@ func startScope(parent context.Context,c Collector,opts SharedOptions,timeFile s
  b:=NewBroker(c,opts.Source,opts.Namespace,opts.Cluster,opts.Since,opts.Refresh,opts.BufferLines)
  b.timeFile=timeFile
  err:=withLoading(stderr,loadingNamespaceMessage(opts),func()error{return b.Bootstrap(parent)})
+ if err==nil&&opts.VerifyCounts{fmt.Fprintln(stderr,b.coverageLine())}
  if status:=b.Status();status!=nil{fmt.Fprintln(stderr,"WARNING: Dynatrace returned incomplete history:",status)}
  ctx,stop:=pollScope(parent,b)
  return ctx,stop,b,err

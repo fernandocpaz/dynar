@@ -70,11 +70,13 @@ func FromRecord(rec map[string]any, source string)(Event,error){
  if e.Service==""{e.Service="unknown"}
  if e.Level==""{e.Level=GuessLevel(e.Message)}
  if e.Message==""{e.Message="(empty message)"}
- native:=stringField(rec,"id","event.id")
- if native!=""{e.Identity=source+"/"+native}else{
-  hash:=sha256.Sum256([]byte(e.Timestamp.UTC().Format(time.RFC3339Nano)+"\x00"+source+"\x00"+e.Pod+"\x00"+e.Container+"\x00"+e.Message+"\x00"+e.TraceID+"\x00"+e.SpanID))
-  e.Identity=hex.EncodeToString(hash[:])
- }
+ // An application can reuse an id for many log lines or across clusters.
+ // Scope it to the source event before de-duplicating overlapping polls.
+ key:=strings.Join([]string{source,e.Cluster,e.Namespace,e.Service,e.Pod,e.Container,
+  e.Timestamp.UTC().Format(time.RFC3339Nano),stringField(rec,"id","event.id"),
+  e.Message,e.Level,e.TraceID,e.SpanID,e.RequestID},"\x00")
+ hash:=sha256.Sum256([]byte(key))
+ e.Identity=hex.EncodeToString(hash[:])
  return e,nil
 }
 

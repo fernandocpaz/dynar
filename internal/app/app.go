@@ -47,9 +47,10 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  regex:=fs.Bool("regex",false,"Treat --search as regex")
  level:=fs.String("level","","Filter by level")
  service:=fs.String("service","","Filter by service substring")
- limit:=fs.Int("limit",2000,"Maximum records per query")
- maxQueries:=fs.Int("max-queries",32,"Maximum API queries per update")
- bufferLines:=fs.Int("buffer-lines",20000,"Records retained for deduplication")
+ limit:=fs.Int("limit",defaultLimit,"Maximum records per query")
+ maxQueries:=fs.Int("max-queries",defaultMaxQueries,"Maximum API queries per update")
+ bufferLines:=fs.Int("buffer-lines",defaultBufferLines,"Maximum records retained in the viewer")
+ verify:=fs.Bool("verify-counts",false,"Compare each read against a separate Grail count when budget permits")
  output:=fs.String("output","text","text or ndjson")
  noUI:=fs.Bool("no-ui",false,"Disable full-screen interactive mode")
  group:=fs.Bool("group",false,"Group snapshot text output by service (with --once)")
@@ -110,6 +111,11 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  client,err:=dynatrace.NewClient(base,connection)
  if err!=nil{fmt.Fprintln(stderr,err);return 2}
  collector:=Collector{Query:client.Query,Limit:*limit,MaxQueries:*maxQueries}
+ if *verify{
+  collector.Count=func(ctx context.Context,ns,cl string,a,b time.Time)(int64,error){
+   return client.CountLogs(ctx,ns,cl,a,b,nil,nil)
+  }
+ }
  follow:=!*once&&!*noFollow
  if follow && !*noUI && *output=="text" && interactiveTerminal(stdout) {
   metricClient,err:=dynatrace.NewMetricsClient(base,connection)
@@ -118,7 +124,7 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
   if err!=nil{fmt.Fprintln(stderr,err);return 2}
   restart,err:=sharedViewer(ctx,collector,SharedOptions{
    Source:name,Namespace:ns,Cluster:*cluster,Service:*service,Pod:*podExact,
-   Since:*since,Refresh:*refresh,BufferLines:*bufferLines,
+   Since:*since,Refresh:*refresh,BufferLines:*bufferLines,Limit:*limit,MaxQueries:*maxQueries,VerifyCounts:*verify,
    NoUpdateCheck:*noUpdateCheck,All:*all,Search:*search,Regex:*regex,
    SplitPanes:*splitPanes,ServiceExact:*serviceExact,Level:*level,FilterFile:*filterFile,
    MetricsClient:metricClient,SpansClient:spansClient,TimeClient:client,MonitorOnStart:*monitor,
@@ -136,13 +142,17 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
  }else{
   fmt.Fprintf(stderr,"DynaR | source=%s namespace=%s since=%s follow=%t\n",name,ns,since.String(),follow)
  }
+ firstStart:=windowStart
+ var state coverage
  for{
-  events,warnings,err:=collector.Load(ctx,name,ns,*cluster,windowStart,lastEnd)
+  events,next,warnings,err:=collector.update(ctx,name,ns,*cluster,window{windowStart,lastEnd},state)
   if err!=nil{fmt.Fprintln(stderr,"query failed:",err);return 1}
+  state=next
   newEvents:=store.Add(events)
+  filtered:=0
   if *group{
    byService:=map[string][]logs.Event{}
-   for _,e:=range newEvents{if matcher(e){byService[e.Service]=append(byService[e.Service],e)}}
+   for _,e:=range newEvents{if matcher(e){byService[e.Service]=append(byService[e.Service],e)}else{filtered++}}
    services:=make([]string,0,len(byService))
    for service:=range byService{services=append(services,service)}
    sort.Strings(services)
@@ -152,12 +162,16 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
    }
   }
   for _,event:=range newEvents{
-   if *group||!matcher(event){continue}
+   if *group{continue}
+   if !matcher(event){filtered++;continue}
    if *output=="ndjson"{
     raw,err:=json.Marshal(event)
     if err!=nil{fmt.Fprintln(stderr,err);return 1}
     fmt.Fprintln(stdout,string(raw))
    }else{fmt.Fprintln(stdout,format(event))}
+  }
+  if *verify||len(warnings)>0||state.backfill>0||state.uncertain||!follow{
+   fmt.Fprintf(stderr,"%s · %d new · %d filtered\n",state.summary(),len(newEvents),filtered)
   }
   for _,warning:=range warnings{fmt.Fprintln(stderr,"WARNING:",warning)}
   if !follow{
@@ -168,7 +182,8 @@ func Run(ctx context.Context,args []string,stdout,stderr io.Writer)int{
   select {case <-ctx.Done():timer.Stop();return 0;case <-timer.C:}
   // Overlap allows for late ingestion while bounded in-memory deduplication
   // suppresses records already displayed.
-  windowStart=lastEnd.Add(-5*time.Minute)
+  windowStart=lastEnd.Add(-ingestionOverlap)
+  if windowStart.Before(firstStart){windowStart=firstStart}
   lastEnd=time.Now().UTC()
  }
 }
@@ -252,6 +267,7 @@ func usage(w io.Writer){
   dynar -n demo-shop --source prod --search timeout --level ERROR
   dynar -n demo-shop --source qa --cluster example-testing --output ndjson
   dynar -n demo-shop --once --group
+  dynar -n demo-shop --once --verify-counts --output ndjson
   dynar -n demo-shop --all
   dynar -n demo-shop --split-panes
   dynar -n demo-shop --monitor
@@ -269,6 +285,9 @@ Options: -n, --namespace, --source, --cluster, --since, --refresh,
          --once, --no-follow, --from, --to, --search, --regex, --level, --service,
          --output text|ndjson, --no-ui, --group (snapshots), --all,
          --split-panes, --monitor, --no-update-check,
-         --limit, --max-queries, --buffer-lines.
+         --limit, --max-queries, --buffer-lines, --verify-counts.
+
+Use --verify-counts for a separate Grail count when there is spare query budget.
+Snapshots report gaps on stderr. Live sessions retry pending time ranges.
 `)
 }

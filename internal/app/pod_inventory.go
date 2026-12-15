@@ -68,5 +68,5 @@ func(b *Broker)PodTelemetry(ctx context.Context,inventory,metrics *dynatrace.Cli
  if states.err!=nil{notes=append(notes,"Readiness unavailable (storage:smartscape:read)")}
  if resources.err!=nil{notes=append(notes,"CPU/MEM unavailable (storage:metrics:read)")}
  if len(notes)==0{notes=append(notes,"Pod telemetry updated "+now.Local().Format("15:04:05"))}
- return apps,strings.Join(notes," · "),nil
+ return apps,b.coverageLine()+" · "+strings.Join(notes," · "),nil
 }
