@@ -36,7 +36,7 @@ require (
 	golang.org/x/text v0.20.0 // indirect
 )
 
-require github.com/fernandocpaz/tailg v0.1.71-0.20261210015027-dc75723c3fa3
+require github.com/fernandocpaz/tailg v0.1.72-0.20261222203401-5aedc4399e00
 
 require github.com/zalando/go-keyring v0.2.8
 
