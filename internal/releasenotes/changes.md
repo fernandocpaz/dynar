@@ -1,5 +1,9 @@
 # DynaR release history
 
+## v0.4.31
+- Logs with a date and time zone now show the clock and level in separate columns. The inspector and exports keep the original line.
+- Issue Radar groups matching errors across time zones. Select an issue to find other occurrences without searching for a specific timestamp.
+
 ## v0.4.30
 - DynaR loads the newest logs first and retries unfinished time ranges as live polling continues. The pickers show pending ranges and evictions.
 - Use --verify-counts to compare downloaded records with a separate Grail count when query capacity allows. Snapshot summaries go to stderr.
